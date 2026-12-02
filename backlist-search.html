@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backlist Search</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e2dd;
+    --accent: #2f5d8a; --accent-soft: #e8eff6; --mark: #fff0a8; --chip: #f0eee9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 10px 20px; flex-wrap: wrap; }
+  .brand { font-weight: 650; font-size: 15px; white-space: nowrap; }
+  .brand small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .grow { flex: 1; }
+  button, select, .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+  button:hover, .btn:hover { border-color: #c9c6bf; }
+  button.primary, .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .searchrow { padding: 0 20px 12px; display: flex; gap: 10px; align-items: center; }
+  #q { flex: 1; font-size: 17px; padding: 10px 14px; border: 1.5px solid #cfccc4; border-radius: 9px; outline: none; }
+  #q:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .hint { color: var(--muted); font-size: 12px; padding: 0 20px 10px; }
+  .hint code { background: var(--chip); padding: 0 4px; border-radius: 4px; }
+  main { display: grid; grid-template-columns: 270px 1fr; gap: 20px; padding: 16px 20px 60px; max-width: 1400px; margin: 0 auto; }
+  aside { position: sticky; top: 150px; align-self: start; max-height: calc(100vh - 170px); overflow: auto; padding-right: 4px; }
+  .facet { margin-bottom: 18px; }
+  .facet h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; justify-content: space-between; }
+  .facet h4 a { text-transform: none; letter-spacing: 0; color: var(--accent); cursor: pointer; font-weight: 400; }
+  .fv { display: flex; gap: 6px; align-items: baseline; padding: 2px 4px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+  .fv:hover { background: var(--chip); }
+  .fv.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .fv .n { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .fv.zero { opacity: .4; }
+  .more { font-size: 12px; color: var(--accent); cursor: pointer; padding: 2px 4px; }
+  .status { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .status .count { font-weight: 600; }
+  .status .muted { color: var(--muted); }
+  .notice { background: #fff8e6; border: 1px solid #f0dca8; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
+  .notice a, .linkish { color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .card h3 { margin: 0; font-size: 16px; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .meta b { color: var(--ink); font-weight: 500; }
+  .stats { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+  .stats span b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
+  .chip.cat { background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+  .chip.hit { outline: 1.5px solid #e0c04a; }
+  .snippet { margin-top: 8px; color: #333; }
+  .full { margin-top: 8px; white-space: pre-wrap; color: #333; }
+  .full h5 { margin: 10px 0 2px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .foot { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--muted); align-items: center; flex-wrap: wrap; }
+  .foot .linkish { font-size: 12px; }
+  table.eds { border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  table.eds th { text-align: left; color: var(--muted); font-weight: 500; padding: 2px 12px 2px 0; border-bottom: 1px solid var(--line); }
+  table.eds td { padding: 2px 12px 2px 0; font-variant-numeric: tabular-nums; }
+  table.eds .num { text-align: right; }
+  mark { background: var(--mark); padding: 0 1px; border-radius: 2px; }
+  #drop { border: 2px dashed #c9c6bf; border-radius: 14px; padding: 60px 30px; text-align: center; color: var(--muted); background: var(--panel); }
+  #drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  #drop h2 { color: var(--ink); margin: 0 0 8px; font-size: 20px; }
+  .settings { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .settings table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .settings td, .settings th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  .settings textarea { width: 100%; min-height: 160px; font: 12px/1.5 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 7px; padding: 8px; }
+  .settings .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .hidden { display: none !important; }
+  .pager { text-align: center; margin-top: 12px; }
+  .divider { margin: 18px 0 10px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; border-top: 1px solid var(--line); padding-top: 10px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } aside { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Backlist Search <small id="fileinfo">No file loaded</small></div>
+    <div class="grow"></div>
+    <select id="sheet" class="hidden" title="Sheet"></select>
+    <label class="btn primary" for="file">Open spreadsheet…</label>
+    <input id="file" type="file" accept=".xlsx,.csv,.tsv,.txt" class="hidden">
+    <button id="toggleSettings" title="Search settings">Settings</button>
+  </div>
+  <div class="searchrow">
+    <input id="q" type="search" placeholder="Search titles, authors, keywords, categories, descriptions…" autocomplete="off" disabled>
+  </div>
+  <div class="hint">Type a few words — every word must match somewhere in the row. Use <code>"civil war"</code> for exact phrases, <code>-memoir</code> to exclude, <code>author:king</code> or <code>title:gatsby</code> to target a column. Typos and word forms (hike / hiking) are handled.</div>
+</header>
+
+<main>
+  <aside id="facets"></aside>
+  <section>
+    <div id="settings" class="settings hidden">
+      <div class="cols">
+        <div>
+          <strong>Columns</strong>
+          <p class="muted" style="margin:4px 0 8px;color:var(--muted)">Weight controls how much a match in each column counts. 0 = not searched.</p>
+          <table id="colTable"></table>
+        </div>
+        <div>
+          <strong>Synonyms</strong>
+          <p style="margin:4px 0 8px;color:var(--muted)">One group per line, comma-separated. Searching any term in a group matches all of them.</p>
+          <textarea id="synonyms" spellcheck="false"></textarea>
+          <div style="margin-top:8px;display:flex;gap:8px"><button id="applySettings" class="primary">Apply</button><button id="resetSettings">Reset to defaults</button></div>
+        </div>
+      </div>
+    </div>
+    <div id="drop">
+      <h2>Open the backlist spreadsheet</h2>
+      <p>Drag an Excel (.xlsx) or CSV file here, or use <b>Open spreadsheet…</b> above.</p>
+      <p style="font-size:12px">Everything runs in this browser window. The file is never uploaded anywhere.</p>
+    </div>
+    <div id="resultsWrap" class="hidden">
+      <div class="status">
+        <span class="count" id="count"></span><span class="muted" id="timing"></span>
+        <span class="grow"></span>
+        <label class="muted">Sort <select id="sort"></select></label>
+        <label class="muted" title="Show hardcover, paperback, ebook etc. of the same book as one result"><input type="checkbox" id="group"> Group editions</label>
+        <button id="export" title="Download the current results as CSV">Export CSV</button>
+      </div>
+      <div id="notice" class="notice hidden"></div>
+      <div id="results"></div>
+      <div class="pager"><button id="more" class="hidden">Show more</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ============================================================
+   1. Minimal XLSX reader (zip + XML), no external libraries.
+   ============================================================ */
+const XLSX_LITE = (() => {
+  async function inflateRaw(bytes) {
+    const ds = new DecompressionStream("deflate-raw");
+    const stream = new Blob([bytes]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function unzip(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("Not a valid .xlsx (zip) file");
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const entries = {};
+    const dec = new TextDecoder();
+    for (let n = 0; n < count; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true);
+      const csize = dv.getUint32(p + 20, true);
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      const lho = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      entries[name] = { method, csize, lho };
+      p += 46 + nlen + xlen + clen;
+    }
+    return {
+      has: (name) => name in entries,
+      async text(name) {
+        const e = entries[name];
+        if (!e) return null;
+        const lnl = dv.getUint16(e.lho + 26, true), lxl = dv.getUint16(e.lho + 28, true);
+        const start = e.lho + 30 + lnl + lxl;
+        const raw = u8.subarray(start, start + e.csize);
+        const out = e.method === 0 ? raw : e.method === 8 ? await inflateRaw(raw) : null;
+        if (!out) throw new Error("Unsupported compression in " + name);
+        return new TextDecoder("utf-8").decode(out);
+      }
+    };
+  }
+  const parseXml = (s) => new DOMParser().parseFromString(s, "application/xml");
+  const byTag = (node, tag) => node.getElementsByTagNameNS("*", tag);
+  function colIndex(ref) {
+    let n = 0;
+    for (const ch of ref) { const c = ch.charCodeAt(0); if (c < 65 || c > 90) break; n = n * 26 + (c - 64); }
+    return n - 1;
+  }
+  function attrEndingWith(el, suffix) {
+    for (const a of el.attributes) if (a.name === suffix || a.name.endsWith(":" + suffix)) return a.value;
+    return null;
+  }
+  async function open(buf) {
+    const zip = await unzip(buf);
+    const wb = parseXml(await zip.text("xl/workbook.xml"));
+    const rels = parseXml(await zip.text("xl/_rels/workbook.xml.rels"));
+    const relMap = {};
+    for (const r of byTag(rels, "Relationship")) relMap[r.getAttribute("Id")] = r.getAttribute("Target");
+    const sheets = [];
+    for (const s of byTag(wb, "sheet")) {
+      let target = relMap[attrEndingWith(s, "id")] || "";
+      target = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\.\//, "");
+      sheets.push({ name: s.getAttribute("name"), path: target });
+    }
+    let shared = [];
+    if (zip.has("xl/sharedStrings.xml")) {
+      const ss = parseXml(await zip.text("xl/sharedStrings.xml"));
+      shared = Array.from(byTag(ss, "si"), (si) => {
+        let t = "";
+        for (const tn of byTag(si, "t")) if (tn.parentNode.localName !== "rPh") t += tn.textContent;
+        return t;
+      });
+    }
+    async function readSheet(path) {
+      const doc = parseXml(await zip.text(path));
+      const rows = [];
+      for (const row of byTag(doc, "row")) {
+        const r = parseInt(row.getAttribute("r"), 10) - 1;
+        const arr = [];
+        let ci = 0;
+        for (const c of row.children) {
+          if (c.localName !== "c") continue;
+          const ref = c.getAttribute("r");
+          const idx = ref ? colIndex(ref) : ci;
+          ci = idx + 1;
+          const t = c.getAttribute("t");
+          let v = null;
+          if (t === "inlineStr") { const is = byTag(c, "t"); v = Array.from(is, (x) => x.textContent).join(""); }
+          else {
+            const vn = byTag(c, "v")[0];
+            if (vn) {
+              const raw = vn.textContent;
+              if (t === "s") v = shared[+raw] ?? "";
+              else if (t === "str" || t === "e") v = raw;
+              else if (t === "b") v = raw === "1" ? "TRUE" : "FALSE";
+              else v = raw === "" ? null : Number(raw);
+            }
+          }
+          arr[idx] = v;
+        }
+        rows[isNaN(r) ? rows.length : r] = arr;
+      }
+      return Array.from(rows, (r) => r || []);
+    }
+    return { sheets, readSheet };
+  }
+  return { open };
+})();
+
+function parseDelimited(text) {
+  const firstLine = text.slice(0, text.indexOf("\n") >>> 0);
+  const delim = (firstLine.match(/\t/g) || []).length > (firstLine.match(/,/g) || []).length ? "\t" : ",";
+  const rows = []; let row = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(field); field = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += ch;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+/* ============================================================
+   2. Table shaping: find header row, detect column roles.
+   ============================================================ */
+const BISAC_TOP = { ANT:"Antiques & Collectibles", ARC:"Architecture", ART:"Art", BIB:"Bibles", BIO:"Biography & Autobiography",
+  BOD:"Body, Mind & Spirit", BUS:"Business & Economics", CGN:"Comics & Graphic Novels", CKB:"Cooking", COM:"Computers",
+  CRA:"Crafts & Hobbies", DES:"Design", DRA:"Drama", EDU:"Education", FAM:"Family & Relationships", FIC:"Fiction",
+  FOR:"Foreign Language Study", GAM:"Games & Activities", GAR:"Gardening", HEA:"Health & Fitness", HIS:"History",
+  HOM:"House & Home", HUM:"Humor", JNF:"Juvenile Nonfiction", JUV:"Juvenile Fiction", LAN:"Language Arts",
+  LAW:"Law", LCO:"Literary Collections", LIT:"Literary Criticism", MAT:"Mathematics", MED:"Medical", MUS:"Music",
+  NAT:"Nature", OCC:"Body, Mind & Spirit", PER:"Performing Arts", PET:"Pets", PHI:"Philosophy", PHO:"Photography",
+  POE:"Poetry", POL:"Political Science", PSY:"Psychology", REF:"Reference", REL:"Religion", SCI:"Science",
+  SEL:"Self-Help", SOC:"Social Science", SPO:"Sports & Recreation", STU:"Study Aids", TEC:"Technology & Engineering",
+  TRA:"Transportation", TRV:"Travel", TRU:"True Crime", YAF:"Young Adult Fiction", YAN:"Young Adult Nonfiction" };
+
+function cellText(v) { return v == null ? "" : String(v).trim(); }
+
+function shapeTable(rows) {
+  const nonEmpty = (r) => r.reduce((n, v) => n + (cellText(v) !== "" ? 1 : 0), 0);
+  const maxW = Math.max(0, ...rows.slice(0, 200).map(nonEmpty));
+  let h = 0;
+  for (let i = 0; i < Math.min(rows.length, 40); i++) {
+    const r = rows[i], ne = nonEmpty(r);
+    if (ne >= Math.max(2, Math.ceil(maxW * 0.6)) && r.every((v) => v == null || typeof v === "string")) { h = i; break; }
+  }
+  const header = rows[h] || [];
+  const width = Math.max(header.length, maxW);
+  const cols = [];
+  for (let c = 0; c < width; c++) {
+    const name = cellText(header[c]) || ("Column " + (c + 1));
+    cols.push({ name, idx: c });
+  }
+  const data = [];
+  for (let i = h + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (nonEmpty(r) < 2) continue;
+    data.push(cols.map((c) => r[c.idx] ?? null));
+  }
+  cols.forEach((c, ci) => detectRole(c, ci, data));
+  return { cols: cols.filter((c) => c.nonEmpty > 0), data, headerRow: h };
+}
+
+function detectRole(col, ci, data) {
+  const n = col.name.toLowerCase();
+  const vals = data.map((r) => r[ci]).filter((v) => cellText(v) !== "");
+  col.nonEmpty = vals.length;
+  const numeric = vals.filter((v) => typeof v === "number" || /^-?[\d,.]+$/.test(cellText(v))).length;
+  const avgLen = vals.reduce((s, v) => s + cellText(v).length, 0) / Math.max(1, vals.length);
+  const uniq = new Set(vals.map(cellText)).size;
+  let role = "text";
+  if (/isbn|ean/.test(n)) role = "isbn";
+  else if (/date/.test(n)) role = "date";
+  else if (/^title$|title/.test(n)) role = "title";
+  else if (/author|contributor|writer/.test(n)) role = "author";
+  else if (/bisac|subject|genre|categor/.test(n)) role = "category";
+  else if (/keyword|^tags?$/.test(n)) role = "keywords";
+  else if (vals.length && numeric / vals.length > 0.9) role = "number";
+  else if (avgLen > 90) role = "longtext";
+  else if (uniq <= 40 && uniq < vals.length * 0.5) role = "facet";
+  col.role = role;
+  col.isPrice = role === "number" && /price|msrp|rrp/.test(n);
+  col.defaultWeight = { title: 4, author: 3, keywords: 2.5, category: 2, longtext: 1, isbn: 1, text: 1, facet: 0.5 }[role] ?? 0;
+}
+
+function excelDate(v) {
+  if (typeof v === "number" && v > 1 && v < 100000) {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400000));
+    return d.toISOString().slice(0, 10);
+  }
+  const s = cellText(v);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[0];
+  const d = new Date(s);
+  return isNaN(d) ? s : d.toISOString().slice(0, 10);
+}
+
+function bisacLabel(v) {
+  const s = cellText(v);
+  const m = s.match(/^([A-Z]{3})(\d{6})\s*-?\s*(.*)$/);
+  if (!m) return { code: "", top: s ? s.split(/\s*[\/>|]\s*/)[0] : "", label: s };
+  const top = BISAC_TOP[m[1]] || m[1];
+  const rest = (m[3] || "").replace(/\s*\/\s*/g, " / ");
+  return { code: m[1] + m[2], top, label: rest && rest !== "General" ? top + " / " + rest : top };
+}
+
+/* ============================================================
+   3. Text analysis: normalise, stem, stopwords.
+   ============================================================ */
+const STOP = new Set(("a an and are as at be but by for from has have i in into is it its of on or that the their there these this to was were will with " +
+  "about book books set featuring where who what which find me show any some like set").split(" "));
+
+function normalize(s) {
+  return String(s).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[‘’ʼ]/g, "'").replace(/'s\b/g, "").replace(/'/g, "");
+}
+function stem(w) {
+  if (w.length <= 3 || /\d/.test(w)) return w;
+  if (w.endsWith("ies") && w.length > 4) w = w.slice(0, -3) + "y";
+  else if (w.endsWith("sses")) w = w.slice(0, -2);
+  else if (w.endsWith("s") && !/(ss|us|is)$/.test(w)) w = w.slice(0, -1);
+  let cut = false;
+  if (w.endsWith("ing") && w.length > 5) { w = w.slice(0, -3); cut = true; }
+  else if (w.endsWith("ed") && w.length > 4) { w = w.slice(0, -2); cut = true; }
+  if (cut && /([b-df-hj-np-tv-z])\1$/.test(w) && !/(ll|ss|zz)$/.test(w)) w = w.slice(0, -1);
+  if (w.endsWith("e") && w.length > 3) w = w.slice(0, -1);
+  return w;
+}
+const WORD_RE = /[a-z0-9]+/g;
+function analyze(text, keepStop = false) {
+  const out = [];
+  for (const m of normalize(text).matchAll(WORD_RE)) {
+    const w = m[0];
+    if (!keepStop && STOP.has(w)) continue;
+    out.push(stem(w));
+  }
+  return out;
+}
+
+/* ============================================================
+   4. Index (BM25F-style) + query engine.
+   ============================================================ */
+const K1 = 1.2, B = 0.75;
+
+function buildIndex(table, weights) {
+  const { cols, data } = table;
+  const fields = cols.map((c, i) => ({ col: c, i, w: weights[c.name] ?? c.defaultWeight })).filter((f) => f.w > 0);
+  const N = data.length;
+  const postings = new Map();
+  const fieldLen = fields.map(() => new Float32Array(N));
+  const stemText = new Array(N);
+  const lastDoc = new Map();
+  for (let d = 0; d < N; d++) {
+    stemText[d] = [];
+    fields.forEach((f, fi) => {
+      const toks = analyze(searchText(f.col, data[d][f.i]));
+      fieldLen[fi][d] = toks.length;
+      stemText[d][fi] = " " + toks.join(" ") + " ";
+      const tf = new Map();
+      for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
+      for (const [t, c] of tf) {
+        let p = postings.get(t);
+        if (!p) { p = { df: 0, d: [], f: [], tf: [] }; postings.set(t, p); }
+        if (lastDoc.get(t) !== d) { p.df++; lastDoc.set(t, d); }
+        p.d.push(d); p.f.push(fi); p.tf.push(c);
+      }
+    });
+  }
+  const avgLen = fieldLen.map((arr) => Math.max(1, arr.reduce((a, b) => a + b, 0) / Math.max(1, N)));
+  return { N, fields, postings, fieldLen, avgLen, stemText, vocab: Array.from(postings.keys()) };
+}
+
+function searchText(col, v) {
+  if (col.role === "category") { const b = bisacLabel(v); return b.label + " " + b.code; }
+  if (col.role === "date") return excelDate(v);
+  return cellText(v);
+}
+
+function idf(ix, df) { return Math.log(1 + (ix.N - df + 0.5) / (df + 0.5)); }
+
+function termScores(ix, t, fieldMask, idfCap) {
+  const p = ix.postings.get(t);
+  const out = new Map();
+  if (!p) return out;
+  const w0 = idfCap == null ? idf(ix, p.df) : Math.min(idf(ix, p.df), idfCap);
+  for (let k = 0; k < p.d.length; k++) {
+    const fi = p.f[k];
+    if (fieldMask && !fieldMask.has(fi)) continue;
+    const d = p.d[k], tf = p.tf[k];
+    const norm = (tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * ix.fieldLen[fi][d]) / ix.avgLen[fi]));
+    const s = ix.fields[fi].w * w0 * norm;
+    const cur = out.get(d);
+    if (cur) { cur.s += s; cur.fm |= 1 << fi; } else out.set(d, { s, fm: 1 << fi });
+  }
+  return out;
+}
+
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < rowMin) rowMin = cur[j];
+    }
+    if (rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function expandTerm(ix, q) {
+  const out = [];
+  const exact = ix.postings.get(q);
+  if (exact) out.push([q, 1]);
+  const doPrefix = q.length >= 4 && !/^\d+$/.test(q);
+  const doFuzzy = q.length >= 5 && (!exact || exact.df < 3) && !/\d/.test(q);
+  if (!doPrefix && !doFuzzy) return out;
+  const pre = [], fuz = [];
+  const maxD = q.length >= 8 ? 2 : 1;
+  for (const v of ix.vocab) {
+    if (v === q) continue;
+    if (doPrefix && v.length > q.length && v.startsWith(q)) pre.push(v);
+    else if (doFuzzy && Math.abs(v.length - q.length) <= maxD && v[0] === q[0] && lev(q, v, maxD) <= maxD) fuz.push(v);
+  }
+  const byDf = (a, b) => ix.postings.get(b).df - ix.postings.get(a).df;
+  pre.sort(byDf).slice(0, 40).forEach((v) => out.push([v, 0.5]));
+  fuz.sort(byDf).slice(0, 15).forEach((v) => out.push([v, 0.4]));
+  return out;
+}
+
+function phraseScores(ix, stems, fieldMask) {
+  const out = new Map();
+  const lists = stems.map((t) => ix.postings.get(t));
+  if (lists.some((p) => !p)) return out;
+  const needle = " " + stems.join(" ") + " ";
+  const idfSum = lists.reduce((s, p) => s + idf(ix, p.df), 0);
+  const smallest = lists.reduce((a, b) => (a.d.length <= b.d.length ? a : b));
+  const seen = new Set();
+  for (const d of smallest.d) {
+    if (seen.has(d)) continue;
+    seen.add(d);
+    let s = 0, fm = 0;
+    ix.fields.forEach((f, fi) => {
+      if (fieldMask && !fieldMask.has(fi)) return;
+      if (ix.stemText[d][fi].includes(needle)) { s += f.w * idfSum * 1.2; fm |= 1 << fi; }
+    });
+    if (s > 0) out.set(d, { s, fm });
+  }
+  return out;
+}
+
+function parseSynonyms(text) {
+  const groups = [];
+  for (const line of text.split(/\n/)) {
+    const members = line.split(",").map((m) => analyze(m, true)).filter((a) => a.length);
+    if (members.length > 1) groups.push(members);
+  }
+  return groups;
+}
+
+function parseQuery(q, ix, synGroups) {
+  const concepts = [];
+  const fieldAlias = (name) => {
+    const n = name.toLowerCase();
+    const set = new Set();
+    ix.fields.forEach((f, fi) => {
+      const cn = f.col.name.toLowerCase();
+      if (cn.includes(n) || f.col.role === n || (n === "keyword" && f.col.role === "keywords") ||
+          (n === "bisac" && f.col.role === "category") || (n === "category" && f.col.role === "category") ||
+          (n === "description" && f.col.role === "longtext")) set.add(fi);
+    });
+    return set.size ? set : null;
+  };
+  const re = /(-?)(?:([a-z]+):)?(?:"([^"]+)"|(\S+))/gi;
+  const loose = [];
+  for (const m of q.matchAll(re)) {
+    const neg = m[1] === "-", scope = m[2] ? fieldAlias(m[2]) : null;
+    if (m[2] && !scope) { // not a known column: treat "foo:bar" as plain words
+      loose.push({ neg, scope: null, stems: analyze(m[2] + " " + (m[3] || m[4])), phrase: false });
+      continue;
+    }
+    const raw = m[3] ?? m[4];
+    const stems = analyze(raw, !!m[3]);
+    if (!stems.length) continue;
+    loose.push({ neg, scope, stems, phrase: !!m[3] });
+  }
+  // Merge consecutive plain single words so multi-word synonyms ("science fiction") can be recognised.
+  const seq = [];
+  for (const it of loose) {
+    if (!it.neg && !it.scope && !it.phrase) for (const s of it.stems) seq.push({ word: s });
+    else seq.push({ item: it });
+  }
+  let i = 0;
+  while (i < seq.length) {
+    if (seq[i].item) { const it = seq[i].item; concepts.push({ neg: it.neg, scope: it.scope, alts: [it.stems], label: it.stems.join(" ") }); i++; continue; }
+    let matched = null;
+    for (const g of synGroups) for (const mem of g) {
+      if (mem.length && i + mem.length <= seq.length && mem.every((s, k) => seq[i + k].word === s)) {
+        if (!matched || mem.length > matched.len) matched = { len: mem.length, group: g };
+      }
+    }
+    if (matched) { concepts.push({ neg: false, scope: null, alts: matched.group, label: seq.slice(i, i + matched.len).map((x) => x.word).join(" "), syn: true }); i += matched.len; }
+    else { concepts.push({ neg: false, scope: null, alts: [[seq[i].word]], label: seq[i].word }); i++; }
+  }
+  return concepts;
+}
+
+function runQuery(ix, concepts) {
+  const pos = concepts.filter((c) => !c.neg), neg = concepts.filter((c) => c.neg);
+  const highlight = new Set();
+  const exclude = new Set();
+  for (const c of neg) for (const alt of c.alts) {
+    const m = alt.length === 1 ? termScores(ix, alt[0], c.scope) : phraseScores(ix, alt, c.scope);
+    for (const d of m.keys()) exclude.add(d);
+  }
+  const docs = new Map(); // d -> {s, n, fm}
+  for (const c of pos) {
+    const best = new Map();
+    for (const alt of c.alts) {
+      let partial;
+      if (alt.length === 1) {
+        partial = new Map();
+        const exactP = ix.postings.get(alt[0]);
+        const cap = exactP ? idf(ix, exactP.df) : null; // variants never outrank the word actually typed
+        for (const [t, factor] of expandTerm(ix, alt[0])) {
+          const ts = termScores(ix, t, c.scope, factor < 1 ? cap : null);
+          if (ts.size) highlight.add(t);
+          for (const [d, v] of ts) {
+            const s = v.s * factor, cur = partial.get(d);
+            if (!cur || s > cur.s) partial.set(d, { s, fm: v.fm });
+          }
+        }
+      } else {
+        partial = phraseScores(ix, alt, c.scope);
+        if (partial.size) alt.forEach((t) => highlight.add(t));
+      }
+      for (const [d, v] of partial) {
+        const cur = best.get(d);
+        if (!cur || v.s > cur.s) best.set(d, v);
+      }
+    }
+    for (const [d, v] of best) {
+      if (exclude.has(d)) continue;
+      const cur = docs.get(d);
+      if (cur) { cur.s += v.s; cur.n++; cur.fm |= v.fm; } else docs.set(d, { s: v.s, n: 1, fm: v.fm });
+    }
+  }
+  return { docs, exclude, nPos: pos.length, highlight };
+}
+
+/* ============================================================
+   5. App state + UI.
+   ============================================================ */
+const DEFAULT_SYNONYMS = `ww2, wwii, world war ii, world war 2, second world war
+ww1, wwi, world war i, world war 1, first world war, great war
+sci-fi, scifi, science fiction, sf
+ya, young adult, teen
+lgbtq, lgbt, queer, gay, lesbian, transgender
+memoir, autobiography, autobiographical
+mystery, whodunit, detective
+thriller, suspense
+romance, love story
+book club, reading group, book club pick
+debut, first novel
+nyc, new york city
+spain, spanish
+mexico, mexican
+italy, italian
+france, french
+ireland, irish
+japan, japanese
+china, chinese`;
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("backlist:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("backlist:" + k, JSON.stringify(v)); } catch {} }
+};
+
+const S = {
+  book: null, table: null, ix: null, weights: store.get("weights", {}), synText: store.get("synonyms", DEFAULT_SYNONYMS),
+  synGroups: [], group: store.get("group", true), facetSel: {}, facetExpanded: {}, sort: "rel", shown: 50, showPartial: false, last: null, expanded: new Set()
+};
+S.synGroups = parseSynonyms(S.synText);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtNum = (v) => (typeof v === "number" ? v.toLocaleString() : cellText(v));
+
+async function loadFile(file) {
+  $("fileinfo").textContent = "Reading " + file.name + "…";
+  try {
+    const buf = await file.arrayBuffer();
+    if (/\.(csv|tsv|txt)$/i.test(file.name)) {
+      const rows = parseDelimited(new TextDecoder().decode(buf));
+      S.book = { name: file.name, sheets: [{ name: "Data", rows }] };
+    } else {
+      const wb = await XLSX_LITE.open(buf);
+      const sheets = [];
+      for (const s of wb.sheets) sheets.push({ name: s.name, rows: await wb.readSheet(s.path) });
+      S.book = { name: file.name, sheets };
+    }
+    const sel = $("sheet");
+    sel.innerHTML = "";
+    let best = 0;
+    S.book.sheets.forEach((s, i) => {
+      const n = s.rows.filter((r) => r.some((v) => cellText(v) !== "")).length;
+      s.approxRows = n;
+      if (n > S.book.sheets[best].approxRows || S.book.sheets[best].approxRows === undefined) best = i;
+      sel.add(new Option(`${s.name} (${n.toLocaleString()} rows)`, i));
+    });
+    sel.value = best;
+    sel.classList.toggle("hidden", S.book.sheets.length < 2);
+    useSheet(best);
+  } catch (e) {
+    console.error(e);
+    $("fileinfo").textContent = "Couldn't read that file: " + e.message;
+  }
+}
+
+function useSheet(i) {
+  const t0 = performance.now();
+  const sh = S.book.sheets[i];
+  S.table = shapeTable(sh.rows);
+  S.facetSel = {}; S.expanded = new Set();
+  reindex();
+  $("fileinfo").textContent = `${S.book.name} · ${sh.name} · ${S.table.data.length.toLocaleString()} books · indexed in ${Math.round(performance.now() - t0)} ms`;
+  $("drop").classList.add("hidden");
+  $("resultsWrap").classList.remove("hidden");
+  $("q").disabled = false; $("q").focus();
+  buildSortOptions(); renderSettings(); search();
+}
+
+function reindex() { S.ix = buildIndex(S.table, S.weights); }
+
+function role(r) { return S.table.cols.findIndex((c) => c.role === r); }
+function roles(r) { return S.table.cols.map((c, i) => (c.role === r ? i : -1)).filter((i) => i >= 0); }
+
+function buildSortOptions() {
+  const sel = $("sort");
+  sel.innerHTML = "";
+  sel.add(new Option("Relevance", "rel"));
+  S.table.cols.forEach((c, i) => {
+    if (c.role === "number" && !c.isPrice) sel.add(new Option(c.name + " (high → low)", "num:" + i));
+  });
+  const di = role("date");
+  if (di >= 0) { sel.add(new Option("Newest first", "date:" + di + ":desc")); sel.add(new Option("Oldest first", "date:" + di + ":asc")); }
+  const ti = role("title");
+  if (ti >= 0) sel.add(new Option("Title A–Z", "title:" + ti));
+  sel.value = S.sort = "rel";
+}
+
+/* ---------- facets ---------- */
+function facetDefs() {
+  const defs = [];
+  const { cols } = S.table;
+  const cats = roles("category");
+  if (cats.length) {
+    defs.push({ key: "subject", name: "Subject", values: (row) => [...new Set(cats.map((i) => bisacLabel(row[i]).top).filter(Boolean))], limit: 10 });
+    defs.push({ key: "category", name: "Category", values: (row) => [...new Set(cats.map((i) => bisacLabel(row[i]).label).filter(Boolean))], limit: 10 });
+  }
+  cols.forEach((c, i) => {
+    if (c.role === "facet") defs.push({ key: "col:" + i, name: c.name, values: (row) => { const v = cellText(row[i]); return v ? [v] : []; }, limit: 8 });
+  });
+  const di = role("date");
+  if (di >= 0) {
+    const years = S.table.data.map((r) => parseInt(excelDate(r[di]), 10)).filter((y) => y > 1000);
+    const maxY = Math.max(...years);
+    const bucket = (y) => {
+      if (!(y > 1000)) return null;
+      if (y >= maxY - 1) return String(y);
+      const dec = Math.floor(y / 10) * 10;
+      return dec >= 2000 ? `${dec}–${Math.min(dec + 9, maxY - 2)}` : y >= 1990 ? "1990s" : "Before 1990";
+    };
+    defs.push({ key: "year", name: "Published", values: (row) => { const b = bucket(parseInt(excelDate(row[di]), 10)); return b ? [b] : []; }, limit: 12, order: "label-desc" });
+  }
+  return defs;
+}
+
+function passesFacets(row, defs, skipKey) {
+  for (const def of defs) {
+    if (def.key === skipKey) continue;
+    const sel = S.facetSel[def.key];
+    if (!sel || !sel.size) continue;
+    const vals = def.values(row);
+    if (!vals.some((v) => sel.has(v))) return false;
+  }
+  return true;
+}
+
+function renderFacets(baseIds, defs) {
+  const data = S.table.data;
+  const html = [];
+  const anySel = Object.values(S.facetSel).some((s) => s && s.size);
+  if (anySel) html.push(`<div class="facet"><a class="linkish" data-clear="all">Clear all filters</a></div>`);
+  for (const def of defs) {
+    const counts = new Map();
+    for (const d of baseIds) {
+      const row = data[d];
+      if (!passesFacets(row, defs, def.key)) continue;
+      for (const v of def.values(row)) counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    const sel = S.facetSel[def.key] || new Set();
+    for (const v of sel) if (!counts.has(v)) counts.set(v, 0);
+    if (counts.size < 2 && !sel.size) continue;
+    let entries = [...counts.entries()];
+    if (def.order === "label-desc") entries.sort((a, b) => b[0].localeCompare(a[0], undefined, { numeric: true }));
+    else entries.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const expanded = S.facetExpanded[def.key];
+    const shown = expanded ? entries : entries.filter((e, i) => i < def.limit || sel.has(e[0]));
+    html.push(`<div class="facet"><h4>${esc(def.name)}${sel.size ? `<a data-clear="${esc(def.key)}">clear</a>` : ""}</h4>`);
+    for (const [v, n] of shown) {
+      html.push(`<div class="fv ${sel.has(v) ? "on" : ""} ${n ? "" : "zero"}" data-k="${esc(def.key)}" data-v="${esc(v)}"><span>${esc(v)}</span><span class="n">${n.toLocaleString()}</span></div>`);
+    }
+    if (entries.length > shown.length || expanded) html.push(`<div class="more" data-more="${esc(def.key)}">${expanded ? "Show fewer" : `Show all ${entries.length}`}</div>`);
+    html.push(`</div>`);
+  }
+  $("facets").innerHTML = html.join("");
+}
+
+$("facets").addEventListener("click", (e) => {
+  const fv = e.target.closest(".fv"), more = e.target.closest("[data-more]"), clr = e.target.closest("[data-clear]");
+  if (fv) {
+    const k = fv.dataset.k, v = fv.dataset.v;
+    const s = S.facetSel[k] || (S.facetSel[k] = new Set());
+    s.has(v) ? s.delete(v) : s.add(v);
+  } else if (more) { S.facetExpanded[more.dataset.more] = !S.facetExpanded[more.dataset.more]; }
+  else if (clr) { if (clr.dataset.clear === "all") S.facetSel = {}; else delete S.facetSel[clr.dataset.clear]; }
+  else return;
+  S.shown = 50; search(false);
+});
+
+/* ---------- search + render ---------- */
+let timer = null;
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { S.shown = 50; S.showPartial = false; search(); }, 140); });
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(timer); S.shown = 50; search(); } });
+$("sort").addEventListener("change", (e) => { S.sort = e.target.value; S.shown = 50; search(false); });
+$("more").addEventListener("click", () => { S.shown += 50; render(); });
+$("group").checked = S.group;
+$("group").addEventListener("change", (e) => { S.group = e.target.checked; store.set("group", S.group); S.shown = 50; search(); });
+$("sheet").addEventListener("change", (e) => useSheet(+e.target.value));
+
+function search() {
+  if (!S.ix) return;
+  const t0 = performance.now();
+  const q = $("q").value.trim();
+  const concepts = parseQuery(q, S.ix, S.synGroups);
+  const res = runQuery(S.ix, concepts);
+  const N = S.table.data.length;
+  let full = [], partial = [];
+  if (res.nPos === 0) {
+    for (let d = 0; d < N; d++) if (!res.exclude.has(d)) full.push(d);
+  } else {
+    for (const [d, v] of res.docs) (v.n === res.nPos ? full : partial).push(d);
+  }
+  const usePartial = res.nPos > 0 && (full.length === 0 || S.showPartial);
+  const base = usePartial ? full.concat(partial) : full;
+  const defs = facetDefs();
+  const ids = base.filter((d) => passesFacets(S.table.data[d], defs));
+  sortIds(ids, res);
+  const groups = groupIds(ids);
+  S.last = { ids, groups, res, concepts, fullCount: full.length, partialCount: partial.length, usePartial, defs, base, ms: performance.now() - t0 };
+  renderFacets(base, defs);
+  render();
+}
+
+function groupKey(v) { return normalize(cellText(v)).replace(/[^a-z0-9]+/g, " ").trim(); }
+function groupIds(ids) {
+  const ti = role("title"), ai = role("author");
+  if (!S.group || ti < 0) return ids.map((d) => [d]);
+  const m = new Map(), out = [];
+  for (const d of ids) {
+    const row = S.table.data[d];
+    const k = groupKey(row[ti]) + "|" + (ai >= 0 ? groupKey(row[ai]) : "");
+    let g = m.get(k);
+    if (!g) { g = []; m.set(k, g); out.push(g); }
+    g.push(d);
+  }
+  return out;
+}
+
+function sortIds(ids, res) {
+  const data = S.table.data, s = S.sort;
+  if (s === "rel") {
+    if (res.nPos === 0) return;
+    ids.sort((a, b) => { const A = res.docs.get(a), Bv = res.docs.get(b); return Bv.n - A.n || Bv.s - A.s; });
+  } else if (s.startsWith("num:")) {
+    const i = +s.split(":")[1];
+    const num = (v) => (typeof v === "number" ? v : parseFloat(cellText(v).replace(/,/g, "")) || -Infinity);
+    ids.sort((a, b) => num(data[b][i]) - num(data[a][i]));
+  } else if (s.startsWith("date:")) {
+    const [, i, dir] = s.split(":");
+    ids.sort((a, b) => { const x = excelDate(data[a][+i]), y = excelDate(data[b][+i]); return dir === "asc" ? x.localeCompare(y) : y.localeCompare(x); });
+  } else if (s.startsWith("title:")) {
+    const i = +s.split(":")[1];
+    ids.sort((a, b) => cellText(data[a][i]).localeCompare(cellText(data[b][i])));
+  }
+}
+
+function hl(text, set) {
+  if (!set || !set.size) return esc(text);
+  let out = "", last = 0;
+  const src = String(text);
+  for (const m of src.matchAll(/[\p{L}\p{N}]+/gu)) {
+    const words = analyze(m[0], true);
+    if (words.length && words.some((w) => set.has(w))) {
+      out += esc(src.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
+      last = m.index + m[0].length;
+    }
+  }
+  return out + esc(src.slice(last));
+}
+
+function snippet(text, set, len = 260) {
+  const src = String(text).replace(/\s+/g, " ").trim();
+  if (src.length <= len) return hl(src, set);
+  let pos = -1;
+  if (set && set.size) for (const m of src.matchAll(/[\p{L}\p{N}]+/gu)) {
+    if (analyze(m[0], true).some((w) => set.has(w))) { pos = m.index; break; }
+  }
+  let start = pos < 0 ? 0 : Math.max(0, pos - 80);
+  if (start > 0) { const sp = src.indexOf(" ", start); if (sp > 0 && sp - start < 20) start = sp + 1; }
+  let end = Math.min(src.length, start + len);
+  const sp2 = src.lastIndexOf(" ", end);
+  if (end < src.length && sp2 > start + len * 0.7) end = sp2;
+  return (start > 0 ? "… " : "") + hl(src.slice(start, end), set) + (end < src.length ? " …" : "");
+}
+
+function render() {
+  const L = S.last, { cols, data } = S.table, set = L.res.highlight;
+  const nG = L.groups.length;
+  $("count").textContent = `${nG.toLocaleString()} ${nG === 1 ? "title" : "titles"}` + (nG !== L.ids.length ? ` (${L.ids.length.toLocaleString()} editions)` : "");
+  $("timing").textContent = `${L.ms < 1 ? "<1" : Math.round(L.ms)} ms`;
+  const notice = $("notice");
+  if (L.res.nPos > 0 && L.fullCount === 0 && L.partialCount > 0) {
+    notice.innerHTML = `No book matches <b>all</b> of your words. Showing the closest matches (some of your words), best first.`;
+    notice.classList.remove("hidden");
+  } else if (L.res.nPos > 0 && L.partialCount > 0 && !L.usePartial) {
+    notice.innerHTML = `Showing books that match every word. <a data-partial="1">Also show ${L.partialCount.toLocaleString()} partial matches</a>`;
+    notice.classList.remove("hidden");
+  } else notice.classList.add("hidden");
+
+  const ti = role("title"), ai = role("author"), di = role("date"), ii = role("isbn");
+  const kws = roles("keywords"), cats = roles("category"), longs = roles("longtext");
+  const nums = cols.map((c, i) => (c.role === "number" ? i : -1)).filter((i) => i >= 0);
+  const facetsCols = cols.map((c, i) => (c.role === "facet" ? i : -1)).filter((i) => i >= 0);
+  const otherText = cols.map((c, i) => (c.role === "text" ? i : -1)).filter((i) => i >= 0);
+  const fieldName = (fi) => S.ix.fields[fi].col.name;
+
+  const out = [];
+  let dividerDone = false;
+  const page = L.groups.slice(0, S.shown);
+  const salesCols = nums.filter((i) => !cols[i].isPrice);
+  for (const g of page) {
+    const d = g[0], row = data[d], r = L.res.docs.get(d), multi = g.length > 1;
+    if (L.usePartial && S.sort === "rel" && L.fullCount > 0 && !dividerDone && r && r.n < L.res.nPos) {
+      out.push(`<div class="divider">Partial matches — missing at least one of your words</div>`); dividerDone = true;
+    }
+    const title = ti >= 0 ? cellText(row[ti]) : "(untitled)";
+    const meta = [];
+    if (ai >= 0 && cellText(row[ai])) meta.push(`<b>${hl(cellText(row[ai]), set)}</b>`);
+    const same = (i) => g.every((e) => cellText(data[e][i]) === cellText(row[i]));
+    facetsCols.forEach((i) => cellText(row[i]) && (!multi || same(i)) && meta.push(esc(cellText(row[i]))));
+    if (multi) meta.push(`${g.length} editions`);
+    if (di >= 0 && cellText(row[di]) && !multi) meta.push(esc(excelDate(row[di])));
+    cols.forEach((c, i) => { if (c.isPrice && cellText(row[i]) && !multi) meta.push("$" + esc(fmtNum(row[i]))); });
+    otherText.forEach((i) => cellText(row[i]) && meta.push(hl(cellText(row[i]), set)));
+    let stats = "";
+    if (!multi) stats = `<div class="stats">` + salesCols.filter((i) => cellText(row[i]) !== "")
+      .map((i) => `<span>${esc(cols[i].name)} <b>${esc(fmtNum(row[i]))}</b></span>`).join("") + `</div>`;
+    else {
+      const fcol = facetsCols.find((i) => !same(i));
+      const priceCol = cols.findIndex((c) => c.isPrice);
+      const head = [fcol != null ? cols[fcol].name : "Edition", di >= 0 ? "Pub date" : null, priceCol >= 0 ? cols[priceCol].name : null, ii >= 0 ? cols[ii].name : null, ...salesCols.map((i) => cols[i].name)].filter((x) => x != null);
+      const rowsHtml = g.map((e) => {
+        const er = data[e];
+        const cells = [fcol != null ? cellText(er[fcol]) : "", di >= 0 ? excelDate(er[di]) : null, priceCol >= 0 ? (cellText(er[priceCol]) ? "$" + fmtNum(er[priceCol]) : "") : null, ii >= 0 ? cellText(er[ii]) : null, ...salesCols.map((i) => fmtNum(er[i]))].filter((x) => x != null);
+        return `<tr>${cells.map((c, k) => `<td${k >= cells.length - salesCols.length ? ' class="num"' : ""}>${esc(c)}</td>`).join("")}</tr>`;
+      }).join("");
+      stats = `<table class="eds"><tr>${head.map((h, k) => `<th${k >= head.length - salesCols.length ? ' class="num"' : ""}>${esc(h)}</th>`).join("")}</tr>${rowsHtml}</table>`;
+    }
+    const catChips = cats.map((i) => bisacLabel(row[i])).filter((b) => b.label)
+      .map((b) => `<span class="chip cat" data-cat="${esc(b.label)}" title="${esc(b.code)}">${hl(b.label, set)}</span>`).join("");
+    const kwList = kws.flatMap((i) => cellText(row[i]).split(/\s*[;|]\s*/)).map((k) => k.trim()).filter(Boolean);
+    const isOpen = S.expanded.has(d);
+    const kwHits = kwList.filter((k) => analyze(k, true).some((w) => set.has(w)));
+    const kwShow = isOpen ? kwList : [...new Set([...kwHits, ...kwList])].slice(0, 10);
+    const kwChips = kwShow.map((k) => `<span class="chip ${kwHits.includes(k) ? "hit" : ""}">${hl(k, set)}</span>`).join("") +
+      (!isOpen && kwList.length > kwShow.length ? `<span class="chip">+${kwList.length - kwShow.length} more</span>` : "");
+    const longVals = longs.map((i) => ({ name: cols[i].name, v: cellText(row[i]) })).filter((x) => x.v);
+    longVals.sort((a, b) => b.v.length - a.v.length);
+    let body = "";
+    if (isOpen) body = `<div class="full">${longVals.map((x) => `<h5>${esc(x.name)}</h5>${hl(x.v, set)}`).join("")}</div>`;
+    else if (longVals.length) {
+      const withHit = longVals.find((x) => analyze(x.v, true).some((w) => set.has(w))) || longVals[0];
+      body = `<div class="snippet">${snippet(withHit.v, set)}</div>`;
+    }
+    const matched = r ? S.ix.fields.map((f, fi) => (r.fm & (1 << fi) ? fieldName(fi) : null)).filter(Boolean) : [];
+    out.push(`<div class="card" data-d="${d}">
+      <h3>${hl(title, set)}</h3>
+      <div class="meta">${meta.join(" · ")}</div>
+      ${stats}
+      ${catChips ? `<div class="chips">${catChips}</div>` : ""}
+      ${kwChips ? `<div class="chips">${kwChips}</div>` : ""}
+      ${body}
+      <div class="foot">
+        ${ii >= 0 && cellText(row[ii]) && !multi ? `<span>ISBN ${esc(cellText(row[ii]))} <a class="linkish" data-copy="${esc(cellText(row[ii]))}">copy</a></span>` : ""}
+        ${longVals.length || kwList.length > 10 ? `<a class="linkish" data-toggle="${d}">${isOpen ? "Less" : "Full details"}</a>` : ""}
+        ${matched.length ? `<span>Matched in: ${matched.map(esc).join(", ")}</span>` : ""}
+      </div>
+    </div>`);
+  }
+  if (!page.length) out.push(`<div class="card">No books found. Try fewer words, check spelling, or clear filters.</div>`);
+  $("results").innerHTML = out.join("");
+  $("more").classList.toggle("hidden", nG <= S.shown);
+  $("more").textContent = `Show more (${(nG - S.shown).toLocaleString()} left)`;
+}
+
+$("notice").addEventListener("click", (e) => { if (e.target.dataset.partial) { S.showPartial = true; search(); } });
+$("results").addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.dataset.toggle) { const d = +t.dataset.toggle; S.expanded.has(d) ? S.expanded.delete(d) : S.expanded.add(d); render(); }
+  else if (t.dataset.copy) { navigator.clipboard?.writeText(t.dataset.copy); t.textContent = "copied"; setTimeout(() => (t.textContent = "copy"), 1200); }
+  else if (t.closest(".chip.cat")) {
+    const v = t.closest(".chip.cat").dataset.cat;
+    const s = S.facetSel.category || (S.facetSel.category = new Set());
+    s.has(v) ? s.delete(v) : s.add(v);
+    S.shown = 50; search();
+  }
+});
+
+/* ---------- export ---------- */
+$("export").addEventListener("click", () => {
+  const { cols, data } = S.table;
+  const q = (v) => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [cols.map((c) => q(c.name)).join(",")];
+  for (const d of S.last.ids) lines.push(cols.map((c, i) => q(c.role === "date" ? excelDate(data[d][i]) : data[d][i])).join(","));
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const slug = $("q").value.trim().replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "all";
+  a.download = `backlist-search-${slug}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+/* ---------- settings ---------- */
+$("toggleSettings").addEventListener("click", () => $("settings").classList.toggle("hidden"));
+function renderSettings() {
+  $("synonyms").value = S.synText;
+  if (!S.table) { $("colTable").innerHTML = "<tr><td>Open a file first.</td></tr>"; return; }
+  const opts = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
+  $("colTable").innerHTML = `<tr><th>Column</th><th>Detected as</th><th>Weight</th></tr>` +
+    S.table.cols.map((c) => {
+      const w = S.weights[c.name] ?? c.defaultWeight;
+      return `<tr><td>${esc(c.name)}</td><td style="color:var(--muted)">${esc(c.role)}</td><td><select data-w="${esc(c.name)}">${opts.map((o) => `<option ${o === w ? "selected" : ""}>${o}</option>`).join("")}</select></td></tr>`;
+    }).join("");
+}
+$("applySettings").addEventListener("click", () => {
+  for (const sel of $("colTable").querySelectorAll("select[data-w]")) {
+    const c = S.table.cols.find((x) => x.name === sel.dataset.w);
+    const w = parseFloat(sel.value);
+    if (w === c.defaultWeight) delete S.weights[c.name]; else S.weights[c.name] = w;
+  }
+  S.synText = $("synonyms").value; S.synGroups = parseSynonyms(S.synText);
+  store.set("weights", S.weights); store.set("synonyms", S.synText);
+  if (S.table) { reindex(); search(); }
+});
+$("resetSettings").addEventListener("click", () => {
+  S.weights = {}; S.synText = DEFAULT_SYNONYMS; S.synGroups = parseSynonyms(S.synText);
+  store.set("weights", S.weights); store.set("synonyms", S.synText);
+  renderSettings(); if (S.table) { reindex(); search(); }
+});
+renderSettings();
+
+/* ---------- file loading ---------- */
+$("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ""; });
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "dragleave" && e.relatedTarget) return; drop.classList.remove("over"); }));
+document.addEventListener("drop", (e) => { const f = e.dataTransfer?.files?.[0]; if (f) loadFile(f); });
+if (typeof DecompressionStream === "undefined") $("fileinfo").textContent = "This browser is too old to read .xlsx — please use a current Chrome, Edge, Safari or Firefox.";
+</script>
+</body>
+</html>
